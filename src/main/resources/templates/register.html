@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Регистрация | Склад</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f4f6f8; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 320px; }
+        .field { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .error { color: #dc2626; margin-bottom: 15px; font-size: 14px; }
+        .link { text-align: center; margin-top: 15px; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>Регистрация</h2>
+    <div th:if="${errorMessage}" class="error" th:text="${errorMessage}"></div>
+    <form th:action="@{/register}" th:object="${userDto}" method="post">
+        <div class="field">
+            <label>Имя:</label>
+            <input type="text" th:field="*{name}" required />
+        </div>
+        <div class="field">
+            <label>E-mail:</label>
+            <input type="email" th:field="*{email}" required />
+        </div>
+        <div class="field">
+            <label>Пароль:</label>
+            <input type="password" th:field="*{password}" required />
+        </div>
+        <button type="submit">Создать аккаунт</button>
+    </form>
+    <div class="link">
+        <a th:href="@{/login}">Уже есть аккаунт? Войти</a>
+    </div>
+</div>
+</body>
+</html>
