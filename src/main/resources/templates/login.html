@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход | Склад</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f4f6f8; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 320px; }
+        .field { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #16a34a; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .alert { margin-bottom: 15px; font-size: 14px; }
+        .error { color: #dc2626; }
+        .success { color: #16a34a; }
+        .link { text-align: center; margin-top: 15px; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>Вход в систему</h2>
+    <div th:if="${param.error}" class="alert error">Неверный e-mail или пароль</div>
+    <div th:if="${param.logout}" class="alert success">Вы вышли из системы</div>
+    <div th:if="${param.registered}" class="alert success">Учётная запись создана. Войдите:</div>
+
+    <form th:action="@{/login}" method="post">
+        <div class="field">
+            <label>E-mail:</label>
+            <input type="email" name="email" required />
+        </div>
+        <div class="field">
+            <label>Пароль:</label>
+            <input type="password" name="password" required />
+        </div>
+        <button type="submit">Войти</button>
+    </form>
+    <div class="link">
+        <a th:href="@{/register}">Нет аккаунта? Зарегистрироваться</a>
+    </div>
+</div>
+</body>
+</html>
