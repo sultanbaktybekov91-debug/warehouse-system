@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Склад Управление | Каталог товаров</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<!-- Сайдбар слева -->
+<aside class="sidebar">
+    <a th:href="@{/}" class="sidebar-logo">
+        <div class="sidebar-logo-icon">📦</div>
+        <div class="sidebar-logo-title">
+            <h3>Склад</h3>
+            <span>Управление</span>
+        </div>
+    </a>
+
+    <ul class="sidebar-menu">
+        <li><a th:href="@{/}"><span class="sidebar-icon">🏠</span> Главная</a></li>
+        <li><a th:href="@{/products}" class="active"><span class="sidebar-icon">📦</span> Товары</a></li>
+        <li><a th:href="@{/suppliers}"><span class="sidebar-icon">🚚</span> Поставщики</a></li>
+        <li><a href="#" style="opacity: 0.5;"><span class="sidebar-icon">📥</span> Поступления</a></li>
+        <li><a href="#" style="opacity: 0.5;"><span class="sidebar-icon">📤</span> Отгрузки</a></li>
+        <li><a href="#" style="opacity: 0.5;"><span class="sidebar-icon">🔄</span> Возвраты</a></li>
+        <li><a href="#" style="opacity: 0.5;"><span class="sidebar-icon">👥</span> Пользователи</a></li>
+        <li><a href="#" style="opacity: 0.5;"><span class="sidebar-icon">📊</span> Отчёты</a></li>
+    </ul>
+</aside>
+
+<!-- Правая рабочая область -->
+<div class="main-wrapper">
+
+    <!-- Топбар -->
+    <header class="topbar">
+        <!-- Быстрый поиск в шапке -->
+        <form th:action="@{/products}" method="get" class="search-input-wrap">
+            <span class="search-icon-pos">🔍</span>
+            <input type="text" name="keyword" th:value="${keyword}" placeholder="Поиск по товарам, артикулу...">
+        </form>
+
+        <div class="user-profile-bar" th:if="${currentUser != null}">
+            <div class="user-badge-wrap">
+                <div class="user-avatar" th:text="${currentUser.name.substring(0, 1)}">С</div>
+                <div class="user-info-text">
+                    <strong th:text="${currentUser.name}">Султан Б.</strong>
+                    <span th:text="${currentUser.role.name() == 'ROLE_ADMIN'} ? 'Администратор' : 'Кладовщик'"></span>
+                </div>
+            </div>
+            <form th:action="@{/logout}" method="post" style="margin: 0;">
+                <button type="submit" class="btn-logout">Выйти</button>
+            </form>
+        </div>
+    </header>
+
+    <!-- Контент раздела Товары -->
+    <div class="content-area">
+
+        <!-- Заголовок и кнопка создания -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <div>
+                <h1 style="font-size: 24px; font-weight: 700;">Каталог товаров склада</h1>
+                <p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
+                    Список всей продукции, контроль остатков и цен
+                </p>
+            </div>
+
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/products/new}" class="btn btn-primary" style="padding: 10px 18px; border-radius: 10px;">
+                + Добавить товар
+            </a>
+        </div>
+
+        <!-- Таблица товаров -->
+        <div class="panel-card" style="padding: 0; overflow: hidden;">
+
+            <!-- Если список пуст -->
+            <div th:if="${products.isEmpty()}" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                <div style="font-size: 42px; margin-bottom: 12px;">📦</div>
+                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary);">Товары не найдены</h3>
+                <p style="font-size: 13px; margin-top: 6px;" th:if="${keyword != null and !keyword.isEmpty()}">
+                    По запросу «<strong th:text="${keyword}"></strong>» ничего не нашлось.
+                    <a th:href="@{/products}" style="color: var(--primary); text-decoration: none; font-weight: 600;">Сбросить поиск</a>
+                </p>
+                <p style="font-size: 13px; margin-top: 6px;" th:if="${keyword == null or keyword.isEmpty()}">
+                    В базе пока нет добавленных товаров. Нажмите «+ Добавить товар», чтобы создать первую позицию.
+                </p>
+            </div>
+
+            <!-- Таблица с записями -->
+            <table th:if="${!products.isEmpty()}" class="clean-table">
+                <thead>
+                <tr>
+                    <th style="padding-left: 24px;">#</th>
+                    <th>Название</th>
+                    <th>Артикул</th>
+                    <th>Категория</th>
+                    <th>Цена</th>
+                    <th>Количество</th>
+                    <th>Статус</th>
+                    <th sec:authorize="hasRole('ADMIN')" style="text-align: right; padding-right: 24px;">Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p, iterStat : ${products}">
+                    <td style="padding-left: 24px; color: var(--text-muted);" th:text="${iterStat.count}"></td>
+                    <td>
+                        <strong th:text="${p.name}" style="color: var(--text-primary); font-size: 14px;"></strong>
+                    </td>
+                    <td>
+                        <span style="font-family: monospace; font-size: 12px; background: #f1f5f9; padding: 4px 8px; border-radius: 6px;" th:text="${p.sku}"></span>
+                    </td>
+                    <td th:text="${p.category}"></td>
+                    <td>
+                        <strong th:text="${#numbers.formatDecimal(p.price, 1, 'COMMA', 2, 'POINT')} + ' сом'"></strong>
+                    </td>
+                    <td>
+                        <span th:text="${p.quantity} + ' шт.'"></span>
+                    </td>
+                    <td>
+                        <span th:if="${p.quantity > 5}" class="badge-status status-in-stock">В наличии</span>
+                        <span th:if="${p.quantity <= 5 and p.quantity > 0}" class="badge-status status-low">Мало</span>
+                        <span th:if="${p.quantity == 0}" class="badge-status" style="background: #f1f5f9; color: #64748b;">Нет на складе</span>
+                    </td>
+                    <td sec:authorize="hasRole('ADMIN')" style="text-align: right; padding-right: 24px;">
+                        <div style="display: inline-flex; gap: 8px;">
+                            <a th:href="@{/products/edit/{id}(id=${p.id})}" class="btn btn-edit" style="padding: 4px 10px; font-size: 12px;">Изменить</a>
+                            <form th:action="@{/products/delete/{id}(id=${p.id})}" method="post" style="display:inline;" onsubmit="return confirm('Удалить этот товар?');">
+                                <button type="submit" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;">Удалить</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>
