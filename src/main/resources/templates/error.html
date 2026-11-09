@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ошибка')}"></head>
+<body>
+<div class="error-page">
+    <div>
+        <div class="error-code" th:text="${status}">404</div>
+        <h1 th:text="${status == 404} ? 'Страница не найдена' : (${status == 403} ? 'Нет доступа' : 'Что-то пошло не так')">Ошибка</h1>
+        <p th:text="${status == 404} ? 'Такой страницы нет или она была удалена.'
+                  : (${status == 403} ? 'У вашей роли нет прав для этого действия.' : 'Попробуйте обновить страницу или вернуться на главную.')"></p>
+        <a th:href="@{/}" class="btn btn-primary">На главную</a>
+    </div>
+</div>
+</body>
+</html>
