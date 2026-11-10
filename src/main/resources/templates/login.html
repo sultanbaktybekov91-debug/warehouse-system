@@ -1,42 +1,55 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Вход | Склад</title>
-    <style>
-        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f4f6f8; margin: 0; }
-        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 320px; }
-        .field { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; }
-        input { width: 100%; padding: 8px; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background: #16a34a; color: white; border: none; border-radius: 4px; cursor: pointer; }
-        .alert { margin-bottom: 15px; font-size: 14px; }
-        .error { color: #dc2626; }
-        .success { color: #16a34a; }
-        .link { text-align: center; margin-top: 15px; font-size: 14px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Вход')}"></head>
 <body>
-<div class="card">
-    <h2>Вход в систему</h2>
-    <div th:if="${param.error}" class="alert error">Неверный e-mail или пароль</div>
-    <div th:if="${param.logout}" class="alert success">Вы вышли из системы</div>
-    <div th:if="${param.registered}" class="alert success">Учётная запись создана. Войдите:</div>
+<div class="auth">
+    <section th:replace="~{fragments/auth-side :: side}"></section>
 
-    <form th:action="@{/login}" method="post">
-        <div class="field">
-            <label>E-mail:</label>
-            <input type="email" name="email" required />
+    <section class="auth-main">
+        <button type="button" class="icon-btn theme-toggle" data-theme-toggle title="Сменить тему">
+            <span class="moon"><th:block th:replace="~{fragments/layout :: icon('moon')}"></th:block></span>
+            <span class="sun"><th:block th:replace="~{fragments/layout :: icon('sun')}"></th:block></span>
+        </button>
+        <div class="auth-card">
+            <h1>Вход в систему</h1>
+            <p>Введите e-mail и пароль, чтобы продолжить.</p>
+
+            <div th:if="${param.error}" class="alert alert-error">
+                <th:block th:replace="~{fragments/layout :: icon('alert')}"></th:block>
+                <span>Неверный e-mail или пароль, либо учётная запись заблокирована</span>
+            </div>
+            <div th:if="${param.blocked}" class="alert alert-error">
+                <th:block th:replace="~{fragments/layout :: icon('ban')}"></th:block>
+                <span>Ваша учётная запись заблокирована администратором</span>
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success">
+                <th:block th:replace="~{fragments/layout :: icon('check')}"></th:block><span>Вы вышли из системы</span>
+            </div>
+            <div th:if="${param.registered}" class="alert alert-success">
+                <th:block th:replace="~{fragments/layout :: icon('check')}"></th:block><span>Учётная запись создана. Войдите.</span>
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="field">
+                    <label for="email">E-mail</label>
+                    <div class="input-icon">
+                        <th:block th:replace="~{fragments/layout :: icon('mail')}"></th:block>
+                        <input type="email" id="email" name="email" placeholder="name@example.com" required autofocus>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="password">Пароль</label>
+                    <div class="input-icon">
+                        <th:block th:replace="~{fragments/layout :: icon('lock')}"></th:block>
+                        <input type="password" id="password" name="password" placeholder="••••••••" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Войти</button>
+            </form>
+
+            <div class="auth-switch">Нет аккаунта? <a th:href="@{/register}">Зарегистрироваться</a></div>
         </div>
-        <div class="field">
-            <label>Пароль:</label>
-            <input type="password" name="password" required />
-        </div>
-        <button type="submit">Войти</button>
-    </form>
-    <div class="link">
-        <a th:href="@{/register}">Нет аккаунта? Зарегистрироваться</a>
-    </div>
+    </section>
 </div>
 </body>
 </html>

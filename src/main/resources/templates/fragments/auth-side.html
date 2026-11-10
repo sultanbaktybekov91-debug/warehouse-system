@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Левая панель страниц входа и регистрации -->
+<section th:fragment="side" class="auth-side">
+    <div class="brand">
+        <span class="brand-mark"><th:block th:replace="~{fragments/layout :: icon('box')}"></th:block></span>
+        <span class="brand-text"><strong>Склад</strong><small>система учёта</small></span>
+    </div>
+
+    <div>
+        <h2>Учёт склада без тетрадей и таблиц</h2>
+        <p class="lead">Товары, поставщики, поступления и отгрузки — в одной системе. Остатки пересчитываются автоматически.</p>
+        <ul class="auth-features">
+            <li><span class="stat-icon"><th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block></span>Приём товара от поставщиков</li>
+            <li><span class="stat-icon"><th:block th:replace="~{fragments/layout :: icon('shipment')}"></th:block></span>Отгрузка с контролем остатка</li>
+            <li><span class="stat-icon"><th:block th:replace="~{fragments/layout :: icon('return')}"></th:block></span>Возвраты и история операций</li>
+        </ul>
+    </div>
+
+    <div class="auth-foot">КГТУ им. И. Раззакова · Технология командной разработки ПО · 2026</div>
+</section>
+</body>
+</html>

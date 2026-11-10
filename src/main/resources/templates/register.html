@@ -1,41 +1,52 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Регистрация | Склад</title>
-    <style>
-        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f4f6f8; margin: 0; }
-        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 320px; }
-        .field { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; }
-        input { width: 100%; padding: 8px; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer; }
-        .error { color: #dc2626; margin-bottom: 15px; font-size: 14px; }
-        .link { text-align: center; margin-top: 15px; font-size: 14px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Регистрация')}"></head>
 <body>
-<div class="card">
-    <h2>Регистрация</h2>
-    <div th:if="${errorMessage}" class="error" th:text="${errorMessage}"></div>
-    <form th:action="@{/register}" th:object="${userDto}" method="post">
-        <div class="field">
-            <label>Имя:</label>
-            <input type="text" th:field="*{name}" required />
+<div class="auth">
+    <section th:replace="~{fragments/auth-side :: side}"></section>
+
+    <section class="auth-main">
+        <button type="button" class="icon-btn theme-toggle" data-theme-toggle title="Сменить тему">
+            <span class="moon"><th:block th:replace="~{fragments/layout :: icon('moon')}"></th:block></span>
+            <span class="sun"><th:block th:replace="~{fragments/layout :: icon('sun')}"></th:block></span>
+        </button>
+        <div class="auth-card">
+            <h1>Регистрация</h1>
+            <p>После регистрации вы получите роль «Кладовщик».</p>
+
+            <div th:if="${errorMessage}" class="alert alert-error">
+                <th:block th:replace="~{fragments/layout :: icon('alert')}"></th:block>
+                <span th:text="${errorMessage}"></span>
+            </div>
+
+            <form th:action="@{/register}" th:object="${userDto}" method="post">
+                <div class="field">
+                    <label for="name">Имя</label>
+                    <div class="input-icon">
+                        <th:block th:replace="~{fragments/layout :: icon('user')}"></th:block>
+                        <input type="text" id="name" th:field="*{name}" placeholder="Ваше имя" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="email">E-mail</label>
+                    <div class="input-icon">
+                        <th:block th:replace="~{fragments/layout :: icon('mail')}"></th:block>
+                        <input type="email" id="email" th:field="*{email}" placeholder="name@example.com" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="password">Пароль</label>
+                    <div class="input-icon">
+                        <th:block th:replace="~{fragments/layout :: icon('lock')}"></th:block>
+                        <input type="password" id="password" th:field="*{password}" placeholder="Минимум 6 символов" minlength="6" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Создать аккаунт</button>
+            </form>
+
+            <div class="auth-switch">Уже есть аккаунт? <a th:href="@{/login}">Войти</a></div>
         </div>
-        <div class="field">
-            <label>E-mail:</label>
-            <input type="email" th:field="*{email}" required />
-        </div>
-        <div class="field">
-            <label>Пароль:</label>
-            <input type="password" th:field="*{password}" required />
-        </div>
-        <button type="submit">Создать аккаунт</button>
-    </form>
-    <div class="link">
-        <a th:href="@{/login}">Уже есть аккаунт? Войти</a>
-    </div>
+    </section>
 </div>
 </body>
 </html>
