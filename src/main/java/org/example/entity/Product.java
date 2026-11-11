@@ -31,4 +31,7 @@ public class Product {
 
     @Column(nullable = false)
     private Integer quantity;
+
+    // Путь к фото внутри папки загрузок, например "products/abc.jpg" (может быть пустым)
+    private String imagePath;
 }
