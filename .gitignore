@@ -4,3 +4,6 @@ target/
 .mvn/
 log/
 
+
+# Загруженные фото товаров
+uploads/
