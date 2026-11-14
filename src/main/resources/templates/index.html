@@ -1,220 +1,197 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <title>Склад Управление | Главная</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Главная')}"></head>
 <body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('home')}"></aside>
 
-<!-- Сайдбар слева -->
-<aside class="sidebar">
-    <a th:href="@{/}" class="sidebar-logo">
-        <div class="sidebar-logo-icon">📦</div>
-        <div class="sidebar-logo-title">
-            <h3>Склад</h3>
-            <span>Управление</span>
-        </div>
-    </a>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
 
-    <ul class="sidebar-menu">
-        <li><a th:href="@{/}" class="active"><span class="sidebar-icon">🏠</span> Главная</a></li>
-        <li><a th:href="@{/products}"><span class="sidebar-icon">📦</span> Товары</a></li>
-        <li><a th:href="@{/suppliers}"><span class="sidebar-icon">🚚</span> Поставщики</a></li>
-        <li><a href="#" style="opacity: 0.6;"><span class="sidebar-icon">📥</span> Поступления</a></li>
-        <li><a href="#" style="opacity: 0.6;"><span class="sidebar-icon">📤</span> Отгрузки</a></li>
-        <li><a href="#" style="opacity: 0.6;"><span class="sidebar-icon">🔄</span> Возвраты</a></li>
-        <li><a href="#" style="opacity: 0.6;"><span class="sidebar-icon">👥</span> Пользователи</a></li>
-        <li><a href="#" style="opacity: 0.6;"><span class="sidebar-icon">📊</span> Отчёты</a></li>
-    </ul>
-</aside>
-
-<!-- Правая рабочая область -->
-<div class="main-wrapper">
-
-    <!-- Топбар -->
-    <header class="topbar">
-        <form th:action="@{/products}" method="get" class="search-input-wrap">
-            <span class="search-icon-pos">🔍</span>
-            <input type="text" name="keyword" placeholder="Поиск по товарам, артикулу...">
-        </form>
-
-        <div class="user-profile-bar" th:if="${currentUser != null}">
-            <div class="user-badge-wrap">
-                <div class="user-avatar" th:text="${currentUser.name.substring(0, 1)}">С</div>
-                <div class="user-info-text">
-                    <strong th:text="${currentUser.name}">Султан Б.</strong>
-                    <span th:text="${currentUser.role.name() == 'ROLE_ADMIN'} ? 'Администратор' : 'Кладовщик'"></span>
+        <div class="content">
+            <div class="page-head">
+                <div>
+                    <h1 th:text="'Здравствуйте, ' + ${currentUser != null ? currentUser.name : ''} + '!'">Здравствуйте!</h1>
+                    <p>Сводка по складу на сегодня: остатки, операции и товары, которые заканчиваются.</p>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <a th:href="@{/operations/receipt}" class="btn btn-ghost">
+                        <th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block> Поступление</a>
+                    <a th:href="@{/operations/shipment}" class="btn btn-primary">
+                        <th:block th:replace="~{fragments/layout :: icon('shipment')}"></th:block> Отгрузка</a>
                 </div>
             </div>
-            <form th:action="@{/logout}" method="post" style="margin: 0;">
-                <button type="submit" class="btn-logout">Выйти</button>
-            </form>
-        </div>
-    </header>
 
-    <!-- Контент страницы -->
-    <div class="content-area">
+            <!-- FR-13: предупреждение о низком остатке -->
+            <th:block th:replace="~{fragments/layout :: lowStockBanner}"></th:block>
 
-        <!-- Приветствие -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-            <div>
-                <h1 style="font-size: 26px; font-weight: 700;">Добро пожаловать!</h1>
-                <p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">
-                    Система управления складом поможет вам удобно вести учёт товаров, контролировать остатки и проводить операции.
-                </p>
-            </div>
-            <div style="background: #e0f2fe; color: #0369a1; padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;">
-                Эффективный учёт — стабильная работа склада
-            </div>
-        </div>
-
-        <!-- Метрики (KPI Карточки) -->
-        <div class="metrics-row">
-            <div class="metric-card">
-                <div class="metric-icon-box icon-blue">📦</div>
-                <div class="metric-data">
-                    <h4>Всего товаров</h4>
-                    <div class="metric-val" th:text="${totalProducts}">0</div>
-                    <div class="metric-diff">В базе данных</div>
-                </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon-box icon-green">🚚</div>
-                <div class="metric-data">
-                    <h4>Поставщики</h4>
-                    <div class="metric-val" th:text="${totalSuppliers}">0</div>
-                    <div class="metric-diff">Активных контрагентов</div>
-                </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon-box icon-purple">📥</div>
-                <div class="metric-data">
-                    <h4>Поступления</h4>
-                    <div class="metric-val">32</div>
-                    <div class="metric-diff">↑ +8 за месяц</div>
-                </div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-icon-box icon-orange">📤</div>
-                <div class="metric-data">
-                    <h4>Отгрузки</h4>
-                    <div class="metric-val">28</div>
-                    <div class="metric-diff">↑ +6 за месяц</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Сетка: Таблица + Быстрые действия -->
-        <div class="dashboard-grid">
-
-            <!-- Левая колонка: Последние товары -->
-            <div class="panel-card">
-                <div class="panel-header">
-                    <h3>Последние товары</h3>
-                    <a th:href="@{/products}">Все товары →</a>
-                </div>
-
-                <div th:if="${products.isEmpty()}" style="padding: 24px; text-align: center; color: var(--text-muted);">
-                    Товаров пока нет в базе данных.
-                </div>
-
-                <table th:if="${!products.isEmpty()}" class="clean-table">
-                    <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Название</th>
-                        <th>Артикул</th>
-                        <th>Категория</th>
-                        <th>Количество</th>
-                        <th>Цена</th>
-                        <th>Статус</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="p, iterStat : ${products}" th:if="${iterStat.index < 6}">
-                        <td th:text="${iterStat.count}"></td>
-                        <td><strong th:text="${p.name}"></strong></td>
-                        <td style="font-family: monospace;" th:text="${p.sku}"></td>
-                        <td th:text="${p.category}"></td>
-                        <td th:text="${p.quantity} + ' шт.'"></td>
-                        <td th:text="${#numbers.formatDecimal(p.price, 1, 'COMMA', 0, 'POINT')} + ' c'"></td>
-                        <td>
-                            <span th:if="${p.quantity > 5}" class="badge-status status-in-stock">В наличии</span>
-                            <span th:if="${p.quantity <= 5 and p.quantity > 0}" class="badge-status status-low">Мало</span>
-                            <span th:if="${p.quantity == 0}" class="badge-status" style="background: #f1f5f9; color: #64748b;">Нет на складе</span>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Правая колонка: Быстрые действия и категории -->
-            <div>
-                <div class="panel-card">
-                    <div class="panel-header">
-                        <h3>Быстрые действия</h3>
+            <!-- KPI -->
+            <div class="stats">
+                <div class="card stat">
+                    <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('box')}"></th:block></div>
+                    <div>
+                        <div class="stat-label">Товаров</div>
+                        <div class="stat-value" th:text="${totalProducts}">0</div>
+                        <div class="stat-sub" th:text="'в ' + ${totalCategories} + ' категориях'">категорий</div>
                     </div>
-                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/products/new}" class="quick-action-item">
-                        <div style="display: flex; align-items: center;">
-                            <div class="action-btn-icon">+</div>
-                            <span>Добавить товар</span>
-                        </div>
-                        <span>→</span>
-                    </a>
-                    <a href="#" class="quick-action-item">
-                        <div style="display: flex; align-items: center;">
-                            <div class="action-btn-icon" style="background: #10b981;">📥</div>
-                            <span>Оформить поступление</span>
-                        </div>
-                        <span>→</span>
-                    </a>
-                    <a href="#" class="quick-action-item">
-                        <div style="display: flex; align-items: center;">
-                            <div class="action-btn-icon" style="background: #8b5cf6;">📤</div>
-                            <span>Оформить отгрузку</span>
-                        </div>
-                        <span>→</span>
-                    </a>
-                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/suppliers/new}" class="quick-action-item">
-                        <div style="display: flex; align-items: center;">
-                            <div class="action-btn-icon" style="background: #f97316;">🚚</div>
-                            <span>Добавить поставщика</span>
-                        </div>
-                        <span>→</span>
-                    </a>
                 </div>
-
-                <div class="panel-card">
-                    <div class="panel-header">
-                        <h3>Остатки по категориям</h3>
+                <div class="card stat">
+                    <div class="stat-icon tone-green"><th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block></div>
+                    <div>
+                        <div class="stat-label">Поступлений сегодня</div>
+                        <div class="stat-value" th:text="${receiptsToday}">0</div>
+                        <div class="stat-sub" th:text="'всего: ' + ${receiptsTotal}">всего</div>
                     </div>
-                    <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
-                        <div style="display: flex; justify-content: space-between;">
-                            <span>🔹 Электроника</span>
-                            <strong>22 шт.</strong>
-                        </div>
-                        <div style="display: flex; justify-content: space-between;">
-                            <span>🔹 Мебель</span>
-                            <strong>5 шт.</strong>
-                        </div>
-                        <div style="display: flex; justify-content: space-between;">
-                            <span>🔹 Аксессуары</span>
-                            <strong>15 шт.</strong>
-                        </div>
-                        <div style="display: flex; justify-content: space-between;">
-                            <span>🔹 Канцелярия</span>
-                            <strong>40 шт.</strong>
-                        </div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-amber"><th:block th:replace="~{fragments/layout :: icon('shipment')}"></th:block></div>
+                    <div>
+                        <div class="stat-label">Отгрузок сегодня</div>
+                        <div class="stat-value" th:text="${shipmentsToday}">0</div>
+                        <div class="stat-sub" th:text="'всего: ' + ${shipmentsTotal}">всего</div>
+                    </div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-violet"><th:block th:replace="~{fragments/layout :: icon('return')}"></th:block></div>
+                    <div>
+                        <div class="stat-label">Возвратов сегодня</div>
+                        <div class="stat-value" th:text="${returnsToday}">0</div>
+                        <div class="stat-sub" th:text="'поставщиков: ' + ${totalSuppliers}">поставщики</div>
                     </div>
                 </div>
             </div>
 
+            <div class="grid-main">
+                <div class="stack">
+                    <!-- Последние операции -->
+                    <div class="card">
+                        <div class="card-head">
+                            <h3>Последние операции</h3>
+                            <a th:href="@{/operations/history}" class="link">Весь журнал <th:block th:replace="~{fragments/layout :: icon('arrow-right')}"></th:block></a>
+                        </div>
+                        <div th:if="${latestOperations.isEmpty()}" class="empty">
+                            <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('history')}"></th:block></div>
+                            <strong>Операций пока нет</strong>
+                            Оформите первое <a th:href="@{/operations/receipt}">поступление</a>, и оно появится здесь.
+                        </div>
+                        <div class="table-wrap" th:unless="${latestOperations.isEmpty()}">
+                            <table class="table">
+                                <thead>
+                                <tr><th>Операция</th><th>Товар</th><th class="num">Кол-во</th><th class="num">Остаток</th><th>Когда</th><th class="right"></th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="op : ${latestOperations}">
+                                    <td><th:block th:replace="~{fragments/layout :: opBadge(${op})}"></th:block></td>
+                                    <td>
+                                        <div class="cell-product">
+                                            <th:block th:replace="~{fragments/layout :: thumb(${op.product})}"></th:block>
+                                            <div>
+                                                <a th:href="@{/products/{id}(id=${op.product.id})}" class="cell-title" th:text="${op.product.name}"></a>
+                                                <div class="cell-sub" th:text="${op.user != null ? op.user.name : ''}"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="num">
+                                        <span th:if="${op.type.name() == 'SHIPMENT' or op.quantity < 0}" class="qty-minus"
+                                              th:text="'−' + ${op.quantity < 0 ? -op.quantity : op.quantity}"></span>
+                                        <span th:unless="${op.type.name() == 'SHIPMENT' or op.quantity < 0}" class="qty-plus"
+                                              th:text="'+' + ${op.quantity}"></span>
+                                    </td>
+                                    <td class="num" th:text="${op.stockAfter} + ' шт.'"></td>
+                                    <td class="muted" th:text="${#temporals.format(op.createdAt, 'dd.MM.yyyy HH:mm')}"></td>
+                                    <td class="right">
+                                        <a th:href="@{/operations/{id}/invoice(id=${op.id})}" target="_blank" class="btn-icon" title="PDF-накладная">
+                                            <th:block th:replace="~{fragments/layout :: icon('file')}"></th:block></a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Мало на складе -->
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 th:text="'Заканчиваются (≤ ' + ${lowStock} + ' шт.)'">Заканчиваются</h3>
+                            <a th:href="@{/products(lowStock=true)}" class="link">Все заканчивающиеся <th:block th:replace="~{fragments/layout :: icon('arrow-right')}"></th:block></a>
+                        </div>
+                        <div th:if="${lowStockProducts.isEmpty()}" class="empty">
+                            <div class="stat-icon tone-green"><th:block th:replace="~{fragments/layout :: icon('check')}"></th:block></div>
+                            <strong>Всё в порядке</strong>
+                            Товаров с низким остатком нет.
+                        </div>
+                        <div class="table-wrap" th:unless="${lowStockProducts.isEmpty()}">
+                            <table class="table">
+                                <thead><tr><th>Товар</th><th class="num">Остаток</th><th>Хватит на</th><th class="right"></th></tr></thead>
+                                <tbody>
+                                <tr th:each="p : ${lowStockProducts}">
+                                    <td>
+                                        <div class="cell-product">
+                                            <th:block th:replace="~{fragments/layout :: thumb(${p})}"></th:block>
+                                            <div>
+                                                <a th:href="@{/products/{id}(id=${p.id})}" class="cell-title" th:text="${p.name}"></a>
+                                                <div><span class="sku" th:text="${p.sku}"></span></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="num">
+                                        <span th:if="${p.quantity == 0}" class="badge badge-zero">Нет</span>
+                                        <span th:if="${p.quantity > 0}" class="badge badge-low" th:text="${p.quantity} + ' шт.'"></span>
+                                    </td>
+                                    <td><th:block th:replace="~{fragments/layout :: forecast(${forecast[p.id]})}"></th:block></td>
+                                    <td class="right">
+                                        <a th:href="@{/operations/receipt(productId=${p.id})}" class="btn btn-ghost btn-sm">
+                                            <th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block> Пополнить</a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stack">
+                    <!-- Быстрые действия -->
+                    <div class="card">
+                        <div class="card-head"><h3>Быстрые действия</h3></div>
+                        <div class="quick">
+                            <a th:href="@{/operations/receipt}">
+                                <span class="stat-icon tone-green"><th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block></span>
+                                Поступление</a>
+                            <a th:href="@{/operations/shipment}">
+                                <span class="stat-icon tone-amber"><th:block th:replace="~{fragments/layout :: icon('shipment')}"></th:block></span>
+                                Отгрузка</a>
+                            <a th:href="@{/operations/return}">
+                                <span class="stat-icon tone-violet"><th:block th:replace="~{fragments/layout :: icon('return')}"></th:block></span>
+                                Возврат</a>
+                            <a sec:authorize="hasRole('ADMIN')" th:href="@{/products/new}">
+                                <span class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('plus')}"></th:block></span>
+                                Новый товар</a>
+                            <a sec:authorize="!hasRole('ADMIN')" th:href="@{/products}">
+                                <span class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('box')}"></th:block></span>
+                                Товары</a>
+                        </div>
+                    </div>
+
+                    <!-- Остатки по категориям -->
+                    <div class="card">
+                        <div class="card-head"><h3>Остатки по категориям</h3></div>
+                        <div th:if="${stockByCategory.isEmpty()}" class="empty">Категорий пока нет.</div>
+                        <ul class="list" th:unless="${stockByCategory.isEmpty()}">
+                            <li th:each="row : ${stockByCategory}" style="display:block;">
+                                <div style="display:flex; justify-content:space-between;">
+                                    <a th:href="@{/products(category=${row[0]})}" class="cell-title" th:text="${row[0]}"></a>
+                                    <span><strong th:text="${row[2]} + ' шт.'"></strong>
+                                        <span class="muted" th:text="' · ' + ${row[1]} + ' поз.'"></span></span>
+                                </div>
+                                <div class="bar"><span th:style="'width:' + (${maxCategoryQty > 0 ? row[2] * 100 / maxCategoryQty : 0}) + '%'"></span></div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
         </div>
-
-    </div>
-
+    </main>
 </div>
-
 </body>
 </html>

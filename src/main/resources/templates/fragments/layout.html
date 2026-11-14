@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!-- Общие части всех страниц: head, боковое меню, верхняя панель, иконки, уведомления -->
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' · Склад'">Склад</title>
+    <!-- Тема применяется до отрисовки, чтобы не было «вспышки» светлой темы -->
+    <script>
+        (function () {
+            var theme = 'light';
+            try { theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script defer th:src="@{/js/vendor/html5-qrcode.min.js}"></script>
+    <script defer th:src="@{/js/app.js}"></script>
+</head>
+
+<body>
+
+<!-- ===== Иконки (SVG) ===== -->
+<th:block th:fragment="icon(name)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" th:switch="${name}">
+        <th:block th:case="'home'"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></th:block>
+        <th:block th:case="'box'"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></th:block>
+        <th:block th:case="'truck'"><path d="M2 5h12v11H2z"/><path d="M14 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></th:block>
+        <th:block th:case="'receipt'"><path d="M12 3v11"/><path d="m7 9 5 5 5-5"/><path d="M4 16v4h16v-4"/></th:block>
+        <th:block th:case="'shipment'"><path d="M12 14V3"/><path d="m7 8 5-5 5 5"/><path d="M4 16v4h16v-4"/></th:block>
+        <th:block th:case="'return'"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></th:block>
+        <th:block th:case="'adjust'"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></th:block>
+        <th:block th:case="'users'"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M22 21c0-3-2-5-5-5.5"/></th:block>
+        <th:block th:case="'chart'"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></th:block>
+        <th:block th:case="'history'"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></th:block>
+        <th:block th:case="'search'"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></th:block>
+        <th:block th:case="'plus'"><path d="M12 5v14M5 12h14"/></th:block>
+        <th:block th:case="'edit'"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></th:block>
+        <th:block th:case="'trash'"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/></th:block>
+        <th:block th:case="'logout'"><path d="M9 21H5V3h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></th:block>
+        <th:block th:case="'alert'"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5"/><path d="M12 18h.01"/></th:block>
+        <th:block th:case="'check'"><path d="m5 12 5 5L20 7"/></th:block>
+        <th:block th:case="'layers'"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></th:block>
+        <th:block th:case="'arrow-right'"><path d="M5 12h14M13 6l6 6-6 6"/></th:block>
+        <th:block th:case="'arrow-left'"><path d="M19 12H5M11 6l-6 6 6 6"/></th:block>
+        <th:block th:case="'phone'"><path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2z"/></th:block>
+        <th:block th:case="'pin'"><path d="M12 21s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></th:block>
+        <th:block th:case="'user'"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></th:block>
+        <th:block th:case="'mail'"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></th:block>
+        <th:block th:case="'lock'"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></th:block>
+        <th:block th:case="'sun'"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></th:block>
+        <th:block th:case="'moon'"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></th:block>
+        <th:block th:case="'qr'"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></th:block>
+        <th:block th:case="'scan'"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></th:block>
+        <th:block th:case="'file'"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></th:block>
+        <th:block th:case="'download'"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></th:block>
+        <th:block th:case="'excel'"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></th:block>
+        <th:block th:case="'image'"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></th:block>
+        <th:block th:case="'x'"><path d="M18 6 6 18M6 6l12 12"/></th:block>
+        <th:block th:case="'menu'"><path d="M4 6h16M4 12h16M4 18h16"/></th:block>
+        <th:block th:case="'printer'"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></th:block>
+        <th:block th:case="'trend'"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></th:block>
+        <th:block th:case="'camera'"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></th:block>
+        <th:block th:case="'eye'"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></th:block>
+        <th:block th:case="'bell'"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></th:block>
+        <th:block th:case="'shield'"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></th:block>
+        <th:block th:case="'ban'"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></th:block>
+        <th:block th:case="'unlock'"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></th:block>
+        <th:block th:case="'calendar'"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></th:block>
+        <th:block th:case="'filter'"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></th:block>
+        <th:block th:case="'list'"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></th:block>
+        <th:block th:case="'chevron-left'"><path d="m15 18-6-6 6-6"/></th:block>
+        <th:block th:case="'chevron-right'"><path d="m9 18 6-6-6-6"/></th:block>
+        <th:block th:case="*"><circle cx="12" cy="12" r="9"/></th:block>
+    </svg>
+</th:block>
+
+<!-- ===== Боковое меню ===== -->
+<aside th:fragment="sidebar(active)" class="sidebar">
+    <a th:href="@{/}" class="brand">
+        <span class="brand-mark"><th:block th:replace="~{fragments/layout :: icon('box')}"></th:block></span>
+        <span class="brand-text"><strong>Склад</strong><small>система учёта</small></span>
+    </a>
+
+    <nav class="nav">
+        <div class="nav-section">Обзор</div>
+        <a th:href="@{/}" th:classappend="${active == 'home'} ? 'active'">
+            <th:block th:replace="~{fragments/layout :: icon('home')}"></th:block> Главная</a>
+        <a th:href="@{/products}" th:classappend="${active == 'products'} ? 'active'">
+            <th:block th:replace="~{fragments/layout :: icon('box')}"></th:block> Товары</a>
+        <a th:href="@{/suppliers}" th:classappend="${active == 'suppliers'} ? 'active'">
+            <th:block th:replace="~{fragments/layout :: icon('truck')}"></th:block> Поставщики</a>
+
+        <div class="nav-section">Операции</div>
+        <a th:href="@{/operations/receipt}" th:classappend="${active == 'receipt'} ? 'active'">
+            <th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block> Поступление</a>
+        <a th:href="@{/operations/shipment}" th:classappend="${active == 'shipment'} ? 'active'">
+            <th:block th:replace="~{fragments/layout :: icon('shipment')}"></th:block> Отгрузка</a>
+        <a th:href="@{/operations/return}" th:classappend="${active == 'return'} ? 'active'">
+            <th:block th:replace="~{fragments/layout :: icon('return')}"></th:block> Возврат</a>
+
+        <a th:href="@{/operations/history}" th:classappend="${active == 'history'} ? 'active'">
+            <th:block th:replace="~{fragments/layout :: icon('history')}"></th:block> Журнал операций</a>
+
+        <th:block sec:authorize="hasRole('ADMIN')">
+            <div class="nav-section">Администрирование</div>
+            <a th:href="@{/reports/movement}" th:classappend="${active == 'reports'} ? 'active'">
+                <th:block th:replace="~{fragments/layout :: icon('chart')}"></th:block> Отчёт о движении</a>
+            <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">
+                <th:block th:replace="~{fragments/layout :: icon('users')}"></th:block> Пользователи</a>
+        </th:block>
+    </nav>
+
+    <div class="sidebar-foot">КГТУ · ПИ(б)-4-24</div>
+</aside>
+
+<!-- ===== Верхняя панель (+ всплывающие окна, общие для всех страниц) ===== -->
+<header th:fragment="topbar" class="topbar">
+    <button type="button" class="icon-btn menu-btn" data-nav-toggle title="Меню">
+        <th:block th:replace="~{fragments/layout :: icon('menu')}"></th:block>
+    </button>
+
+    <form th:action="@{/products}" method="get" class="topbar-search">
+        <th:block th:replace="~{fragments/layout :: icon('search')}"></th:block>
+        <input type="text" name="keyword" id="globalSearch" placeholder="Поиск товара по названию или артикулу…" autocomplete="off">
+        <kbd>/</kbd>
+    </form>
+
+    <div class="topbar-spacer"></div>
+
+    <!-- FR-13: уведомления о товарах с низким остатком -->
+    <div class="bell" th:if="${currentUser != null}">
+        <button type="button" class="icon-btn" data-bell-toggle title="Уведомления об остатке"
+                th:classappend="${!lowStockAlerts.isEmpty()} ? 'has-alerts'">
+            <th:block th:replace="~{fragments/layout :: icon('bell')}"></th:block>
+            <span class="bell-count" th:if="${!lowStockAlerts.isEmpty()}" th:text="${lowStockAlerts.size()}">3</span>
+        </button>
+        <div class="bell-panel" role="menu">
+            <div class="bell-head">
+                <strong>Низкий остаток</strong>
+                <span class="muted" th:text="'порог: ' + ${lowStockThreshold} + ' шт.'"></span>
+            </div>
+            <div th:if="${lowStockAlerts.isEmpty()}" class="bell-empty">
+                <span class="stat-icon tone-green"><th:block th:replace="~{fragments/layout :: icon('check')}"></th:block></span>
+                Все товары в достатке
+            </div>
+            <ul class="bell-list" th:unless="${lowStockAlerts.isEmpty()}">
+                <li th:each="p, it : ${lowStockAlerts}" th:if="${it.index < 6}">
+                    <a th:href="@{/products/{id}(id=${p.id})}" class="bell-item">
+                        <th:block th:replace="~{fragments/layout :: thumb(${p})}"></th:block>
+                        <span class="bell-item-text">
+                            <strong th:text="${p.name}"></strong>
+                            <span class="sku" th:text="${p.sku}"></span>
+                        </span>
+                        <span th:if="${p.quantity == 0}" class="badge badge-zero">Нет</span>
+                        <span th:if="${p.quantity > 0}" class="badge badge-low" th:text="${p.quantity} + ' шт.'"></span>
+                    </a>
+                </li>
+            </ul>
+            <a th:unless="${lowStockAlerts.isEmpty()}" th:href="@{/products(lowStock=true)}" class="bell-all">
+                <span th:text="'Показать все (' + ${lowStockAlerts.size()} + ')'"></span>
+                <th:block th:replace="~{fragments/layout :: icon('arrow-right')}"></th:block>
+            </a>
+        </div>
+    </div>
+
+    <button type="button" class="icon-btn" data-scan title="Сканировать QR-код товара">
+        <th:block th:replace="~{fragments/layout :: icon('scan')}"></th:block>
+    </button>
+    <button type="button" class="icon-btn theme-toggle" data-theme-toggle title="Сменить тему">
+        <span class="moon"><th:block th:replace="~{fragments/layout :: icon('moon')}"></th:block></span>
+        <span class="sun"><th:block th:replace="~{fragments/layout :: icon('sun')}"></th:block></span>
+    </button>
+
+    <div class="topbar-user" th:if="${currentUser != null}">
+        <div class="avatar" th:text="${currentUser.name.substring(0, 1).toUpperCase()}">А</div>
+        <div class="topbar-user-text">
+            <strong th:text="${currentUser.name}">Имя</strong>
+            <span th:text="${currentUser.role.name() == 'ROLE_ADMIN'} ? 'Администратор' : 'Кладовщик'">Роль</span>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="icon-btn logout" title="Выйти">
+                <th:block th:replace="~{fragments/layout :: icon('logout')}"></th:block>
+            </button>
+        </form>
+    </div>
+
+    <!-- Всплывающее уведомление об успешном действии -->
+    <div class="toast-stack">
+        <div th:if="${successMessage}" class="toast" data-autohide>
+            <span class="stat-icon tone-green"><th:block th:replace="~{fragments/layout :: icon('check')}"></th:block></span>
+            <span class="toast-text" th:text="${successMessage}"></span>
+            <a th:if="${lastOperationId != null}" th:href="@{/operations/{id}/invoice(id=${lastOperationId})}" target="_blank">Накладная</a>
+        </div>
+    </div>
+
+    <!-- Подтверждение удаления -->
+    <div class="modal" id="confirmModal" role="dialog" aria-modal="true">
+        <div class="modal-dialog">
+            <div class="modal-body">
+                <span class="stat-icon tone-red"><th:block th:replace="~{fragments/layout :: icon('trash')}"></th:block></span>
+                <h3 id="confirmTitle">Удалить?</h3>
+                <p id="confirmText">Это действие нельзя отменить.</p>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-ghost" data-modal-close>Отмена</button>
+                <button type="button" class="btn btn-danger" id="confirmOk">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Сканер QR-кодов -->
+    <div class="modal" id="scanModal" role="dialog" aria-modal="true">
+        <div class="modal-dialog wide">
+            <div class="modal-head">
+                <span class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('scan')}"></th:block></span>
+                <button type="button" class="icon-btn modal-close" data-modal-close title="Закрыть">
+                    <th:block th:replace="~{fragments/layout :: icon('x')}"></th:block>
+                </button>
+            </div>
+            <div class="modal-body" style="padding-top: 0;">
+                <h3>Сканирование QR-кода</h3>
+                <p>Наведите камеру на этикетку товара — он найдётся автоматически.</p>
+                <div class="scanner-view">
+                    <div id="qr-reader"></div>
+                    <div class="scanner-frame"></div>
+                </div>
+                <div class="scanner-status" id="scanStatus"></div>
+            </div>
+            <div class="modal-foot" style="justify-content: space-between;">
+                <label class="btn btn-ghost btn-sm">
+                    <th:block th:replace="~{fragments/layout :: icon('image')}"></th:block> Распознать с фото
+                    <input type="file" accept="image/*" id="scanFile" hidden>
+                </label>
+                <button type="button" class="btn btn-ghost btn-sm" data-modal-close>Закрыть</button>
+            </div>
+        </div>
+    </div>
+    <script th:inline="javascript">
+        window.APP_BASE = /*[[@{/}]]*/ '/';
+    </script>
+</header>
+
+<!-- ===== Сообщение об ошибке (успех показывается всплывающим уведомлением) ===== -->
+<th:block th:fragment="alerts">
+    <div th:if="${errorMessage}" class="alert alert-error">
+        <th:block th:replace="~{fragments/layout :: icon('alert')}"></th:block>
+        <span class="alert-body" th:text="${errorMessage}"></span>
+    </div>
+</th:block>
+
+<!-- ===== FR-13: предупреждение о низком остатке ===== -->
+<th:block th:fragment="lowStockBanner">
+    <div th:if="${lowStockAlerts != null and !lowStockAlerts.isEmpty()}" class="alert alert-warning">
+        <th:block th:replace="~{fragments/layout :: icon('bell')}"></th:block>
+        <span class="alert-body">
+            <strong th:text="'Заканчиваются товары: ' + ${lowStockAlerts.size()}"></strong>
+            <span th:text="'(остаток не больше ' + ${lowStockThreshold} + ' шт.): '"></span>
+            <th:block th:each="p, it : ${lowStockAlerts}" th:if="${it.index < 3}">
+                <a th:href="@{/products/{id}(id=${p.id})}" th:text="${p.name} + ' — ' + ${p.quantity} + ' шт.'"></a><span th:unless="${it.last or it.index == 2}">, </span>
+            </th:block>
+            <span th:if="${lowStockAlerts.size() > 3}" th:text="' и ещё ' + ${lowStockAlerts.size() - 3}"></span>
+        </span>
+        <a th:href="@{/products(lowStock=true)}" class="btn btn-sm btn-warning alert-action">Показать</a>
+    </div>
+</th:block>
+
+<!-- ===== Миниатюра товара: фото или первая буква ===== -->
+<th:block th:fragment="thumb(p)">
+    <img th:if="${p.imagePath != null}" class="thumb" th:src="@{'/uploads/' + ${p.imagePath}}" th:alt="${p.name}" loading="lazy">
+    <span th:if="${p.imagePath == null}" class="thumb-ph" th:text="${p.name.substring(0, 1).toUpperCase()}">Т</span>
+</th:block>
+
+<!-- ===== Прогноз «хватит на» ===== -->
+<th:block th:fragment="forecast(f)">
+    <span th:if="${f != null}" class="fc" th:classappend="'fc-' + ${f.level}"
+          th:title="${f.daysLeft != null} ? 'В среднем отгружается ' + ${#numbers.formatDecimal(f.perDay, 1, 1)} + ' шт. в день' : 'За последние 30 дней отгрузок не было'">
+        <th:block th:if="${f.daysLeft != null}"><th:block th:replace="~{fragments/layout :: icon('history')}"></th:block></th:block>
+        <span th:text="${f.label}"></span>
+    </span>
+    <span th:if="${f == null}" class="fc fc-none">—</span>
+</th:block>
+
+<!-- ===== Бейдж типа операции ===== -->
+<th:block th:fragment="opBadge(op)">
+    <span class="op-badge" th:classappend="'op-' + ${#strings.toLowerCase(op.type.name())}" th:text="${op.type.label}"></span>
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${product.name})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('products')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+        <div class="content">
+            <a th:href="@{/products}" class="back-link">
+                <th:block th:replace="~{fragments/layout :: icon('arrow-left')}"></th:block> К списку товаров</a>
+
+            <div class="page-head">
+                <div>
+                    <h1>Карточка товара</h1>
+                    <p>Остаток, прогноз, QR-этикетка и последние операции.</p>
+                </div>
+                <div class="page-actions">
+                    <a th:href="@{/operations/receipt(productId=${product.id})}" class="btn btn-ghost">
+                        <th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block> Принять</a>
+                    <a th:href="@{/operations/shipment(productId=${product.id})}" class="btn btn-ghost">
+                        <th:block th:replace="~{fragments/layout :: icon('shipment')}"></th:block> Отгрузить</a>
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/products/edit/{id}(id=${product.id})}" class="btn btn-primary">
+                        <th:block th:replace="~{fragments/layout :: icon('edit')}"></th:block> Редактировать</a>
+                </div>
+            </div>
+
+            <th:block th:replace="~{fragments/layout :: alerts}"></th:block>
+
+            <div class="product-layout">
+                <div class="stack">
+                    <div class="card product-hero">
+                        <div class="product-photo">
+                            <img th:if="${product.imagePath != null}" th:src="@{'/uploads/' + ${product.imagePath}}" th:alt="${product.name}">
+                            <span th:if="${product.imagePath == null}" th:text="${product.name.substring(0, 1).toUpperCase()}">Т</span>
+                        </div>
+                        <div class="product-info">
+                            <h2 th:text="${product.name}">Товар</h2>
+                            <div class="product-meta">
+                                <span class="sku" th:text="${product.sku}"></span>
+                                <a th:href="@{/products(category=${product.category})}" class="chip" th:text="${product.category}"></a>
+                                <span th:if="${product.quantity > lowStock}" class="badge badge-ok">В наличии</span>
+                                <span th:if="${product.quantity <= lowStock and product.quantity > 0}" class="badge badge-low">Мало</span>
+                                <span th:if="${product.quantity == 0}" class="badge badge-zero">Нет на складе</span>
+                            </div>
+                            <div class="product-figures">
+                                <div class="figure"><span>Остаток</span><strong th:text="${product.quantity} + ' шт.'"></strong></div>
+                                <div class="figure"><span>Цена</span><strong th:text="${#numbers.formatDecimal(product.price, 1, 'WHITESPACE', 2, 'POINT')} + ' сом'"></strong></div>
+                                <div class="figure"><span>Стоимость остатка</span>
+                                    <strong th:text="${#numbers.formatDecimal(product.price * product.quantity, 1, 'WHITESPACE', 0, 'POINT')} + ' сом'"></strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head"><h3>Последние операции по товару</h3></div>
+                        <div th:if="${operations.isEmpty()}" class="empty">
+                            <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('history')}"></th:block></div>
+                            <strong>Операций ещё не было</strong>
+                            Оформите <a th:href="@{/operations/receipt(productId=${product.id})}">поступление</a> этого товара.
+                        </div>
+                        <div class="table-wrap" th:unless="${operations.isEmpty()}">
+                            <table class="table">
+                                <thead><tr><th>Операция</th><th class="num">Кол-во</th><th class="num">Остаток</th><th>Когда / кто</th><th class="right"></th></tr></thead>
+                                <tbody>
+                                <tr th:each="op : ${operations}">
+                                    <td><th:block th:replace="~{fragments/layout :: opBadge(${op})}"></th:block>
+                                        <div class="cell-sub" th:if="${op.comment != null}" th:text="${op.comment}"></div></td>
+                                    <td class="num">
+                                        <span th:if="${op.type.name() == 'SHIPMENT' or op.quantity < 0}" class="qty-minus"
+                                              th:text="'−' + ${op.quantity < 0 ? -op.quantity : op.quantity}"></span>
+                                        <span th:unless="${op.type.name() == 'SHIPMENT' or op.quantity < 0}" class="qty-plus"
+                                              th:text="'+' + ${op.quantity}"></span>
+                                    </td>
+                                    <td class="num" th:text="${op.stockAfter} + ' шт.'"></td>
+                                    <td>
+                                        <div th:text="${#temporals.format(op.createdAt, 'dd.MM.yyyy HH:mm')}"></div>
+                                        <div class="cell-sub" th:text="${op.user != null ? op.user.name : ''}"></div>
+                                    </td>
+                                    <td class="right">
+                                        <a th:href="@{/operations/{id}/invoice(id=${op.id})}" target="_blank" class="btn-icon" title="PDF-накладная">
+                                            <th:block th:replace="~{fragments/layout :: icon('file')}"></th:block></a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stack">
+                    <div class="card">
+                        <div class="card-head"><h3>Прогноз остатка</h3></div>
+                        <div class="card-body">
+                            <div style="display:flex; gap:14px; align-items:center; margin-bottom:16px;">
+                                <span class="stat-icon" th:classappend="${forecast.level == 'danger' ? 'tone-red' : (forecast.level == 'warn' ? 'tone-amber' : (forecast.level == 'ok' ? 'tone-green' : 'tone-indigo'))}">
+                                    <th:block th:replace="~{fragments/layout :: icon('history')}"></th:block></span>
+                                <div>
+                                    <div class="stat-label">Хватит на</div>
+                                    <div class="stat-value" style="font-size:24px;" th:text="${forecast.label}"></div>
+                                </div>
+                            </div>
+                            <dl class="kv">
+                                <dt>Отгрузка в день</dt>
+                                <dd th:text="${forecast.daysLeft != null} ? ${#numbers.formatDecimal(forecast.perDay, 1, 1)} + ' шт.' : '—'"></dd>
+                                <dt>Период расчёта</dt>
+                                <dd th:text="'последние ' + ${windowDays} + ' дней'"></dd>
+                            </dl>
+                        </div>
+                    </div>
+
+                    <div class="card qr-box">
+                        <div class="qr-img"><img th:src="@{/products/{id}/qr(id=${product.id}, size=400)}" alt="QR-код товара"></div>
+                        <div class="cell-title">QR-код товара</div>
+                        <p class="cell-sub" style="margin:4px 0 16px;">Наклейте этикетку на полку или коробку и сканируйте её при приёме и отгрузке.</p>
+                        <a th:href="@{/products/{id}/label(id=${product.id})}" target="_blank" class="btn btn-primary btn-block">
+                            <th:block th:replace="~{fragments/layout :: icon('printer')}"></th:block> Печать этикетки</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

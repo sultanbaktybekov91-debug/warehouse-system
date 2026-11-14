@@ -1,15 +1,12 @@
 package org.example.controller;
 
 import org.example.entity.Supplier;
-import org.example.entity.User;
-import org.example.repository.UserRepository;
 import org.example.service.SupplierService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/suppliers")
@@ -17,15 +14,10 @@ import org.springframework.web.bind.annotation.*;
 public class SupplierController {
 
     private final SupplierService supplierService;
-    private final UserRepository userRepository;
 
     @GetMapping
-    public String listSuppliers(@AuthenticationPrincipal UserDetails userDetails, Model model) {
+    public String listSuppliers(Model model) {
         model.addAttribute("suppliers", supplierService.getAllSuppliers());
-        if (userDetails != null) {
-            User user = userRepository.findByEmail(userDetails.getUsername()).orElse(null);
-            model.addAttribute("currentUser", user);
-        }
         return "suppliers/list";
     }
 
@@ -48,8 +40,13 @@ public class SupplierController {
     }
 
     @PostMapping("/delete/{id}")
-    public String deleteSupplier(@PathVariable Long id) {
-        supplierService.deleteSupplier(id);
+    public String deleteSupplier(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            supplierService.deleteSupplier(id);
+            redirect.addFlashAttribute("successMessage", "Поставщик удалён");
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("errorMessage", e.getMessage());
+        }
         return "redirect:/suppliers";
     }
 }

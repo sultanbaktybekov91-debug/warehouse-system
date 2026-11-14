@@ -1,160 +1,53 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Поставщик | Склад Управление</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-        }
-
-        body {
-            background-color: #f1f5f9;
-            color: #1e293b;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-        }
-
-        .form-card {
-            background: #ffffff;
-            width: 100%;
-            max-width: 480px;
-            border-radius: 16px;
-            padding: 36px;
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
-            border: 1px solid #e2e8f0;
-        }
-
-        .back-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            text-decoration: none;
-            font-size: 13px;
-            color: #3b82f6;
-            font-weight: 600;
-            margin-bottom: 16px;
-            transition: color 0.15s;
-        }
-
-        .back-link:hover {
-            color: #1d4ed8;
-        }
-
-        .form-header h2 {
-            font-size: 22px;
-            font-weight: 700;
-            color: #0f172a;
-        }
-
-        .form-header p {
-            font-size: 13px;
-            color: #64748b;
-            margin-top: 4px;
-            margin-bottom: 24px;
-        }
-
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            color: #334155;
-        }
-
-        input {
-            width: 100%;
-            padding: 11px 14px;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            font-size: 14px;
-            color: #0f172a;
-            outline: none;
-            background: #f8fafc;
-            transition: all 0.2s;
-        }
-
-        input:focus {
-            background: #ffffff;
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-        }
-
-        .btn-submit {
-            width: 100%;
-            background: #3b82f6;
-            color: #ffffff;
-            border: none;
-            padding: 13px;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.1s;
-            margin-top: 8px;
-        }
-
-        .btn-submit:hover {
-            background: #2563eb;
-        }
-
-        .btn-submit:active {
-            transform: scale(0.99);
-        }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Поставщик')}"></head>
 <body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('suppliers')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+        <div class="content">
+            <a th:href="@{/suppliers}" class="back-link">
+                <th:block th:replace="~{fragments/layout :: icon('arrow-left')}"></th:block> К списку поставщиков</a>
+            <div class="page-head">
+                <div>
+                    <h1 th:text="${supplier.id == null ? 'Новый поставщик' : 'Редактирование поставщика'}">Поставщик</h1>
+                    <p>Контактные данные контрагента.</p>
+                </div>
+            </div>
 
-<div class="form-card">
-    <a th:href="@{/suppliers}" class="back-link">← Назад к списку</a>
-
-    <div class="form-header">
-        <h2 th:text="${supplier.id == null ? 'Добавить поставщика' : 'Редактировать поставщика'}"></h2>
-        <p>Внесите данные организации-поставщика</p>
-    </div>
-
-    <form th:action="@{/suppliers/save}" th:object="${supplier}" method="post">
-        <input type="hidden" th:field="*{id}" />
-
-        <div class="form-group">
-            <label>Название компании</label>
-            <input type="text" th:field="*{name}" placeholder="Например: ОсОО «ТехноПлюс»" required />
+            <div class="card form-card">
+                <div class="card-body">
+                    <form th:action="@{/suppliers/save}" th:object="${supplier}" method="post">
+                        <input type="hidden" th:field="*{id}">
+                        <div class="form-grid">
+                            <div class="field full">
+                                <label for="name">Название организации</label>
+                                <input type="text" id="name" th:field="*{name}" placeholder="ОсОО «ТехноПлюс»" required>
+                            </div>
+                            <div class="field">
+                                <label for="contactPerson">Контактное лицо</label>
+                                <input type="text" id="contactPerson" th:field="*{contactPerson}" placeholder="Иванов Иван" required>
+                            </div>
+                            <div class="field">
+                                <label for="phone">Телефон</label>
+                                <input type="text" id="phone" th:field="*{phone}" placeholder="+996 555 12-34-56" required>
+                            </div>
+                            <div class="field full">
+                                <label for="address">Адрес</label>
+                                <input type="text" id="address" th:field="*{address}" placeholder="г. Бишкек, пр. Чуй 120" required>
+                            </div>
+                            <div class="full form-actions">
+                                <a th:href="@{/suppliers}" class="btn btn-ghost">Отмена</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <th:block th:replace="~{fragments/layout :: icon('check')}"></th:block> Сохранить</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
-
-        <div class="form-group">
-            <label>Контактное лицо</label>
-            <input type="text" th:field="*{contactPerson}" placeholder="Иванов Иван" required />
-        </div>
-
-        <div class="form-group">
-            <label>Телефон</label>
-            <input type="text" th:field="*{phone}" placeholder="+996 555 12-34-56" required />
-        </div>
-
-        <div class="form-group">
-            <label>Юридический адрес</label>
-            <input type="text" th:field="*{address}" placeholder="г. Бишкек, пр. Чуй 120" required />
-        </div>
-
-        <button type="submit" class="btn-submit">
-            Сохранить контрагента
-        </button>
-    </form>
+    </main>
 </div>
-
 </body>
 </html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${type.label})}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar(${kind})}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+        <div class="content"
+             th:with="tone=${kind == 'receipt' ? 'green' : (kind == 'shipment' ? 'amber' : 'violet')},
+                      btnClass=${kind == 'receipt' ? 'btn-green' : (kind == 'shipment' ? 'btn-amber' : 'btn-violet')}">
+
+            <div class="page-head">
+                <div class="op-hero">
+                    <span class="stat-icon" th:classappend="'tone-' + ${tone}">
+                        <th:block th:replace="~{fragments/layout :: icon(${kind})}"></th:block></span>
+                    <div>
+                        <h1 th:text="${kind == 'receipt' ? 'Приём товара от поставщика' : (kind == 'shipment' ? 'Отгрузка со склада' : 'Возврат товара')}"></h1>
+                        <p th:if="${kind == 'receipt'}">Выберите товар и поставщика — остаток увеличится на указанное количество.</p>
+                        <p th:if="${kind == 'shipment'}">Остаток уменьшится. Если товара не хватает, отгрузка не будет выполнена.</p>
+                        <p th:if="${kind == 'return'}">Возвращённый товар вернётся на склад, возврат сохранится в истории.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="op-layout">
+                <!-- Форма операции -->
+                <div class="card">
+                    <div class="card-head"><h3>Новая операция</h3></div>
+                    <div class="card-body">
+                        <th:block th:replace="~{fragments/layout :: alerts}"></th:block>
+
+                        <div th:if="${products.isEmpty()}" class="empty" style="padding:24px 0">
+                            <strong>Нет товаров</strong>
+                            Сначала добавьте товары в <a th:href="@{/products}">каталог</a>.
+                        </div>
+
+                        <form th:unless="${products.isEmpty()}" th:action="@{/operations/{k}(k=${kind})}" th:object="${form}" method="post">
+                            <div class="form-grid">
+                                <div class="field full">
+                                    <div class="label-row">
+                                        <label for="productId">Товар</label>
+                                        <button type="button" class="btn btn-soft btn-sm" data-scan data-scan-target="#productId">
+                                            <th:block th:replace="~{fragments/layout :: icon('scan')}"></th:block> Сканировать QR</button>
+                                    </div>
+                                    <select id="productId" th:field="*{productId}" required>
+                                        <option value="">— выберите товар —</option>
+                                        <option th:each="p : ${products}" th:value="${p.id}"
+                                                th:attr="data-stock=${p.quantity}, data-sku=${p.sku}, data-name=${p.name}"
+                                                th:text="${p.name} + ' (' + ${p.sku} + ') — ' + ${p.quantity} + ' шт.'"></option>
+                                    </select>
+                                    <div class="stock-hint" id="stockHint"></div>
+                                </div>
+
+                                <div class="field full" th:if="${kind == 'receipt'}">
+                                    <label for="supplierId">Поставщик</label>
+                                    <select id="supplierId" th:field="*{supplierId}" required>
+                                        <option value="">— выберите поставщика —</option>
+                                        <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"></option>
+                                    </select>
+                                    <div class="hint" th:if="${suppliers.isEmpty()}">Поставщиков нет — добавьте их в разделе «Поставщики».</div>
+                                </div>
+
+                                <div class="field full">
+                                    <label for="quantity">Количество, шт.</label>
+                                    <input type="number" id="quantity" th:field="*{quantity}" min="1" placeholder="0" required>
+                                </div>
+
+                                <div class="field full">
+                                    <label for="comment" th:text="${kind == 'return' ? 'Причина возврата' : 'Комментарий'}">Комментарий</label>
+                                    <textarea id="comment" th:field="*{comment}"
+                                              th:placeholder="${kind == 'receipt' ? 'Номер накладной, примечания…' : (kind == 'shipment' ? 'Кому отгружено, номер заказа…' : 'Брак, не подошёл, ошибка заказа…')}"></textarea>
+                                </div>
+
+                                <div class="full">
+                                    <button type="submit" class="btn btn-block" th:classappend="${btnClass}">
+                                        <th:block th:replace="~{fragments/layout :: icon('check')}"></th:block>
+                                        <span th:text="${kind == 'receipt' ? 'Оформить поступление' : (kind == 'shipment' ? 'Оформить отгрузку' : 'Оформить возврат')}"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Последние операции этого типа -->
+                <div class="card">
+                    <div class="card-head">
+                        <h3 th:text="'Последние: ' + ${#strings.toLowerCase(type.label)}">Последние</h3>
+                    </div>
+                    <div th:if="${recent.isEmpty()}" class="empty">
+                        <div class="stat-icon" th:classappend="'tone-' + ${tone}">
+                            <th:block th:replace="~{fragments/layout :: icon('history')}"></th:block></div>
+                        <strong>Пока пусто</strong>
+                        Оформленные операции появятся здесь.
+                    </div>
+                    <div class="table-wrap" th:unless="${recent.isEmpty()}">
+                        <table class="table">
+                            <thead>
+                            <tr>
+                                <th>Товар</th>
+                                <th th:if="${kind == 'receipt'}">Поставщик</th>
+                                <th class="num">Кол-во</th>
+                                <th class="num">Остаток</th>
+                                <th>Когда / кто</th>
+                                <th class="right"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="op : ${recent}">
+                                <td>
+                                    <a th:href="@{/products/{id}(id=${op.product.id})}" class="cell-title" th:text="${op.product.name}"></a>
+                                    <div class="cell-sub" th:if="${op.comment != null}" th:text="${op.comment}"></div>
+                                </td>
+                                <td th:if="${kind == 'receipt'}" th:text="${op.supplier != null ? op.supplier.name : '—'}"></td>
+                                <td class="num">
+                                    <span th:class="${kind == 'shipment'} ? 'qty-minus' : 'qty-plus'"
+                                          th:text="(${kind == 'shipment'} ? '−' : '+') + ${op.quantity}"></span>
+                                </td>
+                                <td class="num" th:text="${op.stockAfter} + ' шт.'"></td>
+                                <td>
+                                    <div th:text="${#temporals.format(op.createdAt, 'dd.MM.yyyy HH:mm')}"></div>
+                                    <div class="cell-sub" th:text="${op.user != null ? op.user.name : ''}"></div>
+                                </td>
+                                <td class="right">
+                                    <a th:href="@{/operations/{id}/invoice(id=${op.id})}" target="_blank" class="btn btn-ghost btn-sm" title="Открыть PDF-накладную">
+                                        <th:block th:replace="~{fragments/layout :: icon('file')}"></th:block> PDF</a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Подсказка об остатке выбранного товара (контроль остатка на клиенте; основная проверка — на сервере) -->
+<script th:inline="javascript">
+    (function () {
+        const kind = /*[[${kind}]]*/ 'receipt';
+        const select = document.getElementById('productId');
+        const qty = document.getElementById('quantity');
+        const hint = document.getElementById('stockHint');
+        if (!select || !hint) return;
+
+        function update() {
+            const opt = select.options[select.selectedIndex];
+            const stock = opt ? opt.dataset.stock : undefined;
+            if (stock === undefined) { hint.className = 'stock-hint'; return; }
+            const n = parseInt(qty.value || '0', 10);
+            hint.className = 'stock-hint show';
+            if (kind === 'shipment' && n > parseInt(stock, 10)) {
+                hint.classList.add('warn');
+                hint.textContent = 'Недостаточно товара: на складе ' + stock + ' шт.';
+            } else {
+                const after = kind === 'shipment' ? parseInt(stock, 10) - n : parseInt(stock, 10) + n;
+                hint.textContent = 'На складе: ' + stock + ' шт.' + (n > 0 ? ' → после операции: ' + after + ' шт.' : '');
+            }
+        }
+        select.addEventListener('change', update);
+        qty.addEventListener('input', update);
+        update();
+    })();
+</script>
+</body>
+</html>
