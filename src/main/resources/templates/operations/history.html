@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Журнал операций')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('history')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+        <div class="content">
+            <div class="page-head">
+                <div>
+                    <h1>Журнал операций</h1>
+                    <p>Все поступления, отгрузки и возвраты с фильтром по типу, товару и дате.</p>
+                </div>
+            </div>
+
+            <!-- Фильтр -->
+            <div class="card" style="margin-bottom: 20px;">
+                <form th:action="@{/operations/history}" method="get" class="filter-grid">
+                    <div class="field">
+                        <label for="type">Тип операции</label>
+                        <select id="type" name="type">
+                            <option value="">Все типы</option>
+                            <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.label}" th:selected="${t.name() == type}"></option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="productId">Товар</label>
+                        <select id="productId" name="productId">
+                            <option value="">Все товары</option>
+                            <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name} + ' (' + ${p.sku} + ')'"
+                                    th:selected="${productId != null and p.id == productId}"></option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="from">С даты</label>
+                        <input type="date" id="from" name="from" th:value="${from}">
+                    </div>
+                    <div class="field">
+                        <label for="to">По дату</label>
+                        <input type="date" id="to" name="to" th:value="${to}">
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <th:block th:replace="~{fragments/layout :: icon('filter')}"></th:block> Применить</button>
+                        <a th:if="${filtered}" th:href="@{/operations/history}" class="btn btn-ghost">Сбросить</a>
+                    </div>
+                </form>
+                <div class="pills" style="border-top: 1px solid var(--border); border-bottom: 0;">
+                    <span class="pills-label">Быстро:</span>
+                    <a class="pill" th:href="@{/operations/history(type=${type}, productId=${productId}, from=${today}, to=${today})}"
+                       th:classappend="${from == today and to == today} ? 'active'">Сегодня</a>
+                    <a class="pill" th:href="@{/operations/history(type=${type}, productId=${productId}, from=${weekAgo}, to=${today})}"
+                       th:classappend="${from == weekAgo and to == today} ? 'active'">7 дней</a>
+                    <a class="pill" th:href="@{/operations/history(type=${type}, productId=${productId}, from=${monthAgo}, to=${today})}"
+                       th:classappend="${from == monthAgo and to == today} ? 'active'">30 дней</a>
+                    <span class="pills-sep"></span>
+                    <a class="pill" th:each="t : ${types}" th:if="${t.name() != 'ADJUSTMENT'}"
+                       th:href="@{/operations/history(type=${t.name() == type ? null : t.name()}, productId=${productId}, from=${from}, to=${to})}"
+                       th:classappend="${t.name() == type} ? 'active'" th:text="${t.label}"></a>
+                </div>
+            </div>
+
+            <!-- Итоги по фильтру -->
+            <div class="stats">
+                <div class="card stat">
+                    <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('list')}"></th:block></div>
+                    <div><div class="stat-label">Найдено операций</div><div class="stat-value" th:text="${totalFound}">0</div>
+                        <div class="stat-sub" th:text="${filtered} ? 'по выбранному фильтру' : 'за всё время'"></div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-green"><th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block></div>
+                    <div><div class="stat-label">Поступления</div><div class="stat-value" th:text="${summary.receipts}">0</div>
+                        <div class="stat-sub" th:text="'+' + ${summary.receivedQty} + ' шт.'"></div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-amber"><th:block th:replace="~{fragments/layout :: icon('shipment')}"></th:block></div>
+                    <div><div class="stat-label">Отгрузки</div><div class="stat-value" th:text="${summary.shipments}">0</div>
+                        <div class="stat-sub" th:text="'−' + ${summary.shippedQty} + ' шт.'"></div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-violet"><th:block th:replace="~{fragments/layout :: icon('return')}"></th:block></div>
+                    <div><div class="stat-label">Возвраты</div><div class="stat-value" th:text="${summary.returns}">0</div>
+                        <div class="stat-sub" th:text="'+' + ${summary.returnedQty} + ' шт.'"></div></div>
+                </div>
+            </div>
+
+            <!-- Таблица операций -->
+            <div class="card">
+                <div th:if="${operations.isEmpty()}" class="empty">
+                    <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('history')}"></th:block></div>
+                    <strong th:text="${filtered} ? 'По фильтру операций нет' : 'Операций пока нет'">Операций нет</strong>
+                    <span th:if="${filtered}">Измените условия или <a th:href="@{/operations/history}">сбросьте фильтр</a>.</span>
+                    <span th:unless="${filtered}">Оформите первое <a th:href="@{/operations/receipt}">поступление</a>.</span>
+                </div>
+
+                <div class="table-wrap" th:unless="${operations.isEmpty()}">
+                    <table class="table table-compact">
+                        <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Операция</th>
+                            <th>Товар</th>
+                            <th>Поставщик / комментарий</th>
+                            <th class="num">Кол-во</th>
+                            <th class="num">Остаток</th>
+                            <th>Оформил</th>
+                            <th class="right"></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="op : ${operations}">
+                            <td class="nowrap">
+                                <div th:text="${#temporals.format(op.createdAt, 'dd.MM.yyyy')}"></div>
+                                <div class="cell-sub" th:text="${#temporals.format(op.createdAt, 'HH:mm')}"></div>
+                            </td>
+                            <td><th:block th:replace="~{fragments/layout :: opBadge(${op})}"></th:block></td>
+                            <td>
+                                <a th:href="@{/products/{id}(id=${op.product.id})}" class="cell-title" th:text="${op.product.name}"></a>
+                                <div><span class="sku" th:text="${op.product.sku}"></span></div>
+                            </td>
+                            <td>
+                                <div th:if="${op.supplier != null}" th:text="${op.supplier.name}"></div>
+                                <div class="cell-sub" th:if="${op.comment != null}" th:text="${op.comment}"></div>
+                                <span th:if="${op.supplier == null and op.comment == null}" class="muted">—</span>
+                            </td>
+                            <td class="num">
+                                <span th:if="${op.type.name() == 'SHIPMENT' or op.quantity < 0}" class="qty-minus"
+                                      th:text="'−' + ${op.quantity < 0 ? -op.quantity : op.quantity}"></span>
+                                <span th:unless="${op.type.name() == 'SHIPMENT' or op.quantity < 0}" class="qty-plus"
+                                      th:text="'+' + ${op.quantity}"></span>
+                            </td>
+                            <td class="num" th:text="${op.stockAfter} + ' шт.'"></td>
+                            <td th:text="${op.user != null ? op.user.name : '—'}"></td>
+                            <td class="right">
+                                <a th:href="@{/operations/{id}/invoice(id=${op.id})}" target="_blank" class="btn-icon" title="PDF-накладная">
+                                    <th:block th:replace="~{fragments/layout :: icon('file')}"></th:block></a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Страницы -->
+                <div class="pager" th:if="${totalFound > 0}">
+                    <span class="muted" th:text="'Показаны ' + ${firstRow} + '–' + ${lastRow} + ' из ' + ${totalFound}"></span>
+                    <div class="pager-links" th:if="${totalPages > 1}">
+                        <a class="btn-icon" th:classappend="${page == 1} ? 'disabled'"
+                           th:href="@{/operations/history(type=${type}, productId=${productId}, from=${from}, to=${to}, page=${page - 1})}">
+                            <th:block th:replace="~{fragments/layout :: icon('chevron-left')}"></th:block></a>
+                        <th:block th:each="i : ${#numbers.sequence(1, totalPages)}">
+                            <a th:if="${i == 1 or i == totalPages or (i >= page - 2 and i <= page + 2)}"
+                               class="pager-num" th:classappend="${i == page} ? 'active'"
+                               th:href="@{/operations/history(type=${type}, productId=${productId}, from=${from}, to=${to}, page=${i})}"
+                               th:text="${i}"></a>
+                            <span th:if="${(i == page - 3 and i > 1) or (i == page + 3 and i < totalPages)}" class="muted">…</span>
+                        </th:block>
+                        <a class="btn-icon" th:classappend="${page == totalPages} ? 'disabled'"
+                           th:href="@{/operations/history(type=${type}, productId=${productId}, from=${from}, to=${to}, page=${page + 1})}">
+                            <th:block th:replace="~{fragments/layout :: icon('chevron-right')}"></th:block></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>
