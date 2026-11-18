@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Пользователи')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('users')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+        <div class="content">
+            <div class="page-head">
+                <div>
+                    <h1>Пользователи</h1>
+                    <p>Смена роли и блокировка учётных записей. Изменения применяются сразу, без повторного входа.</p>
+                </div>
+            </div>
+
+            <th:block th:replace="~{fragments/layout :: alerts}"></th:block>
+
+            <div class="stats">
+                <div class="card stat">
+                    <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('users')}"></th:block></div>
+                    <div><div class="stat-label">Всего</div><div class="stat-value" th:text="${totalUsers}">0</div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-violet"><th:block th:replace="~{fragments/layout :: icon('shield')}"></th:block></div>
+                    <div><div class="stat-label">Администраторы</div><div class="stat-value" th:text="${adminCount}">0</div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-sky"><th:block th:replace="~{fragments/layout :: icon('box')}"></th:block></div>
+                    <div><div class="stat-label">Кладовщики</div><div class="stat-value" th:text="${warehousemanCount}">0</div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-red"><th:block th:replace="~{fragments/layout :: icon('ban')}"></th:block></div>
+                    <div><div class="stat-label">Заблокированы</div><div class="stat-value" th:text="${blockedCount}">0</div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <form th:action="@{/admin/users}" method="get" class="toolbar">
+                    <div class="field-inline">
+                        <th:block th:replace="~{fragments/layout :: icon('search')}"></th:block>
+                        <input type="text" name="q" th:value="${q}" placeholder="Имя или e-mail">
+                    </div>
+                    <button type="submit" class="btn btn-soft">
+                        <th:block th:replace="~{fragments/layout :: icon('search')}"></th:block> Найти</button>
+                    <a th:if="${q != null and !q.isEmpty()}" th:href="@{/admin/users}" class="btn btn-ghost">Сбросить</a>
+                </form>
+
+                <div th:if="${users.isEmpty()}" class="empty">
+                    <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('search')}"></th:block></div>
+                    <strong>Никого не нашли</strong>
+                    По запросу «<b th:text="${q}"></b>» пользователей нет.
+                </div>
+
+                <div class="table-wrap" th:unless="${users.isEmpty()}">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>Пользователь</th>
+                            <th>Роль</th>
+                            <th>Статус</th>
+                            <th class="right">Действия</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${users}" th:classappend="${!u.enabled} ? 'row-blocked'"
+                            th:with="isMe=${currentUser != null and currentUser.id == u.id}">
+                            <td>
+                                <div class="cell-product">
+                                    <span class="avatar avatar-sm" th:classappend="${!u.enabled} ? 'avatar-off'"
+                                          th:text="${u.name.substring(0, 1).toUpperCase()}">А</span>
+                                    <div>
+                                        <div class="cell-title">
+                                            <span th:text="${u.name}"></span>
+                                            <span th:if="${isMe}" class="chip chip-soft">это вы</span>
+                                        </div>
+                                        <div class="cell-sub" th:text="${u.email}"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <!-- Смена роли: выбор в списке сразу отправляет форму -->
+                                <form th:unless="${isMe}" th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" class="role-form">
+                                    <select name="role" class="select-sm" onchange="this.form.submit()">
+                                        <option th:each="r : ${roles}" th:value="${r.name()}" th:selected="${r == u.role}"
+                                                th:text="${r.name() == 'ROLE_ADMIN'} ? 'Администратор' : 'Кладовщик'"></option>
+                                    </select>
+                                    <noscript><button type="submit" class="btn btn-ghost btn-sm">OK</button></noscript>
+                                </form>
+                                <span th:if="${isMe}" class="role-badge" th:classappend="${u.role.name() == 'ROLE_ADMIN'} ? 'role-admin' : 'role-keeper'"
+                                      th:text="${u.role.name() == 'ROLE_ADMIN'} ? 'Администратор' : 'Кладовщик'"></span>
+                            </td>
+                            <td>
+                                <span th:if="${u.enabled}" class="badge badge-ok">Активен</span>
+                                <span th:unless="${u.enabled}" class="badge badge-zero">Заблокирован</span>
+                            </td>
+                            <td class="right">
+                                <span th:if="${isMe}" class="muted">—</span>
+                                <form th:if="${!isMe and u.enabled}" th:action="@{/admin/users/{id}/block(id=${u.id})}" method="post"
+                                      th:attr="data-confirm='Пользователь «' + ${u.name} + '» не сможет войти в систему, пока вы его не разблокируете.'"
+                                      data-confirm-title="Заблокировать пользователя?" data-confirm-ok="Заблокировать">
+                                    <button type="submit" class="btn btn-ghost btn-sm btn-danger-ghost">
+                                        <th:block th:replace="~{fragments/layout :: icon('ban')}"></th:block> Заблокировать</button>
+                                </form>
+                                <form th:if="${!isMe and !u.enabled}" th:action="@{/admin/users/{id}/unblock(id=${u.id})}" method="post">
+                                    <button type="submit" class="btn btn-soft btn-sm">
+                                        <th:block th:replace="~{fragments/layout :: icon('unlock')}"></th:block> Разблокировать</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>
