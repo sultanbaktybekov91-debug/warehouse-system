@@ -27,7 +27,8 @@
                                 <label>Фото товара</label>
                                 <div class="upload" data-upload>
                                     <div class="upload-preview">
-                                        <img th:if="${product.imagePath != null}" th:src="@{'/uploads/' + ${product.imagePath}}" alt="Фото товара">
+                                        <img th:if="${product.imagePath != null}" th:src="@{'/uploads/' + ${product.imagePath}}" alt="Фото товара"
+                                             onerror="this.remove();">
                                         <th:block th:if="${product.imagePath == null}"><th:block th:replace="~{fragments/layout :: icon('image')}"></th:block></th:block>
                                     </div>
                                     <div class="upload-text">

@@ -1,5 +1,7 @@
 package org.example.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -16,11 +18,14 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Хранение фото товаров в папке на диске (по умолчанию ./uploads).
+ * Хранение фото товаров в папке на диске (по умолчанию ~/warehouse-system-uploads,
+ * вне папки проекта — чтобы фото не терялись при переносе или обновлении проекта).
  * Файлы раздаются по адресу /uploads/** (см. WebConfig).
  */
 @Service
 public class ImageStorageService {
+
+    private static final Logger log = LoggerFactory.getLogger(ImageStorageService.class);
 
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif");
 
@@ -33,6 +38,7 @@ public class ImageStorageService {
         } catch (IOException e) {
             throw new IllegalStateException("Не удалось создать папку для загрузок: " + root, e);
         }
+        log.info("Фото товаров хранятся в папке: {}", root);
     }
 
     public Path getRoot() {
