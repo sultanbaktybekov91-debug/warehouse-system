@@ -272,8 +272,10 @@
 
 <!-- ===== Миниатюра товара: фото или первая буква ===== -->
 <th:block th:fragment="thumb(p)">
-    <img th:if="${p.imagePath != null}" class="thumb" th:src="@{'/uploads/' + ${p.imagePath}}" th:alt="${p.name}" loading="lazy">
-    <span th:if="${p.imagePath == null}" class="thumb-ph" th:text="${p.name.substring(0, 1).toUpperCase()}">Т</span>
+    <!-- если файл фото не найден, вместо «битой» картинки показываем букву -->
+    <img th:if="${p.imagePath != null}" class="thumb" th:src="@{'/uploads/' + ${p.imagePath}}" th:alt="${p.name}" loading="lazy"
+         onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';">
+    <span class="thumb-ph" th:style="${p.imagePath != null} ? 'display:none'" th:text="${p.name.substring(0, 1).toUpperCase()}">Т</span>
 </th:block>
 
 <!-- ===== Прогноз «хватит на» ===== -->
