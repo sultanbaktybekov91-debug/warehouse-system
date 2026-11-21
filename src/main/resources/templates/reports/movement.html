@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Отчёт о движении товаров')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('reports')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+        <div class="content"
+             th:with="fromStr=${#temporals.format(report.from, 'dd.MM.yyyy')}, toStr=${#temporals.format(report.to, 'dd.MM.yyyy')}">
+
+            <div class="page-head">
+                <div>
+                    <h1>Отчёт о движении товаров</h1>
+                    <p th:text="'Период: ' + ${fromStr} + ' — ' + ${toStr} + ' · операций: ' + ${report.operationsCount}">Период</p>
+                </div>
+                <div class="page-actions no-print">
+                    <a th:href="@{/reports/movement/export(from=${report.from}, to=${report.to})}" class="btn btn-ghost">
+                        <th:block th:replace="~{fragments/layout :: icon('excel')}"></th:block> Экспорт в Excel</a>
+                    <button type="button" class="btn btn-primary" onclick="window.print()">
+                        <th:block th:replace="~{fragments/layout :: icon('printer')}"></th:block> Печать</button>
+                </div>
+            </div>
+
+            <!-- Выбор периода -->
+            <div class="card no-print" style="margin-bottom: 20px;">
+                <form th:action="@{/reports/movement}" method="get" class="filter-grid period-grid">
+                    <div class="field">
+                        <label for="from">С даты</label>
+                        <input type="date" id="from" name="from" th:value="${report.from}">
+                    </div>
+                    <div class="field">
+                        <label for="to">По дату</label>
+                        <input type="date" id="to" name="to" th:value="${report.to}">
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <th:block th:replace="~{fragments/layout :: icon('calendar')}"></th:block> Сформировать</button>
+                    </div>
+                </form>
+                <div class="pills" style="border-top: 1px solid var(--border); border-bottom: 0;">
+                    <span class="pills-label">Период:</span>
+                    <a class="pill" th:href="@{/reports/movement(from=${today}, to=${today})}"
+                       th:classappend="${report.from == today and report.to == today} ? 'active'">Сегодня</a>
+                    <a class="pill" th:href="@{/reports/movement(from=${weekAgo}, to=${today})}"
+                       th:classappend="${report.from == weekAgo and report.to == today} ? 'active'">7 дней</a>
+                    <a class="pill" th:href="@{/reports/movement(from=${monthStart}, to=${today})}"
+                       th:classappend="${report.from == monthStart and report.to == today} ? 'active'">Этот месяц</a>
+                    <a class="pill" th:href="@{/reports/movement(from=${prevMonthStart}, to=${prevMonthEnd})}"
+                       th:classappend="${report.from == prevMonthStart and report.to == prevMonthEnd} ? 'active'">Прошлый месяц</a>
+                    <a class="pill" th:href="@{/reports/movement(from=${yearStart}, to=${today})}"
+                       th:classappend="${report.from == yearStart and report.to == today} ? 'active'">С начала года</a>
+                </div>
+            </div>
+
+            <!-- Итоги -->
+            <div class="stats">
+                <div class="card stat">
+                    <div class="stat-icon tone-green"><th:block th:replace="~{fragments/layout :: icon('receipt')}"></th:block></div>
+                    <div><div class="stat-label">Поступило</div>
+                        <div class="stat-value" th:text="${report.receivedQty} + ' шт.'">0</div>
+                        <div class="stat-sub" th:text="'на ' + ${#numbers.formatDecimal(report.receivedSum, 1, 'WHITESPACE', 0, 'POINT')} + ' сом'"></div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-amber"><th:block th:replace="~{fragments/layout :: icon('shipment')}"></th:block></div>
+                    <div><div class="stat-label">Отгружено</div>
+                        <div class="stat-value" th:text="${report.shippedQty} + ' шт.'">0</div>
+                        <div class="stat-sub" th:text="'на ' + ${#numbers.formatDecimal(report.shippedSum, 1, 'WHITESPACE', 0, 'POINT')} + ' сом'"></div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-violet"><th:block th:replace="~{fragments/layout :: icon('return')}"></th:block></div>
+                    <div><div class="stat-label">Возвращено</div>
+                        <div class="stat-value" th:text="${report.returnedQty} + ' шт.'">0</div>
+                        <div class="stat-sub" th:text="'на ' + ${#numbers.formatDecimal(report.returnedSum, 1, 'WHITESPACE', 0, 'POINT')} + ' сом'"></div></div>
+                </div>
+                <div class="card stat">
+                    <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('trend')}"></th:block></div>
+                    <div><div class="stat-label">Изменение остатка</div>
+                        <div class="stat-value" th:text="(${report.netChange > 0} ? '+' : '') + ${report.netChange} + ' шт.'">0</div>
+                        <div class="stat-sub" th:text="${report.adjustedQty != 0} ? ('с учётом корректировок: ' + ${report.adjustedQty} + ' шт.') : 'поступило − отгружено + возвраты'"></div></div>
+                </div>
+            </div>
+
+            <div th:if="${report.operationsCount == 0}" class="card empty">
+                <div class="stat-icon tone-indigo"><th:block th:replace="~{fragments/layout :: icon('chart')}"></th:block></div>
+                <strong>За этот период операций не было</strong>
+                Выберите другой период или оформите <a th:href="@{/operations/receipt}">поступление</a>.
+            </div>
+
+            <th:block th:unless="${report.operationsCount == 0}">
+                <!-- График по дням (или месяцам) -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-head">
+                        <h3 th:text="${report.monthly} ? 'Движение по месяцам' : 'Движение по дням'">Движение по дням</h3>
+                        <div class="legend">
+                            <span><i class="lg-green"></i>Поступило</span>
+                            <span><i class="lg-amber"></i>Отгружено</span>
+                            <span><i class="lg-violet"></i>Возвращено</span>
+                        </div>
+                    </div>
+                    <div class="chart" th:with="max=${report.chartMax > 0 ? report.chartMax : 1}">
+                        <div class="chart-bars">
+                            <div class="chart-col" th:each="d : ${report.days}"
+                                 th:title="${d.label} + ': поступило ' + ${d.received} + ', отгружено ' + ${d.shipped} + ', возвращено ' + ${d.returned}">
+                                <div class="chart-group">
+                                    <span class="bar-g" th:style="'height:' + ${d.received * 100 / max} + '%'"></span>
+                                    <span class="bar-a" th:style="'height:' + ${d.shipped * 100 / max} + '%'"></span>
+                                    <span class="bar-v" th:style="'height:' + ${d.returned * 100 / max} + '%'"></span>
+                                </div>
+                                <span class="chart-label" th:text="${d.label}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- По товарам -->
+                <div class="card">
+                    <div class="card-head">
+                        <h3>По товарам</h3>
+                        <span class="muted" th:if="${report.topShipped != null}"
+                              th:text="'Больше всего отгружено: ' + ${report.topShipped.product.name} + ' (' + ${report.topShipped.shipped} + ' шт.)'"></span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table table-compact">
+                            <thead>
+                            <tr>
+                                <th>Товар</th>
+                                <th class="num">Поступило</th>
+                                <th class="num">Отгружено</th>
+                                <th class="num">Возвращено</th>
+                                <th class="num">Корр.</th>
+                                <th class="num">Изменение</th>
+                                <th class="num">Сумма отгрузок</th>
+                                <th class="num">Остаток</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${report.products}">
+                                <td>
+                                    <a th:href="@{/products/{id}(id=${r.product.id})}" class="cell-title" th:text="${r.product.name}"></a>
+                                    <div class="cell-sub" th:text="${r.product.category}"></div>
+                                </td>
+                                <td class="num"><span th:class="${r.received > 0} ? 'qty-plus'" th:text="${r.received}"></span></td>
+                                <td class="num"><span th:class="${r.shipped > 0} ? 'qty-minus'" th:text="${r.shipped}"></span></td>
+                                <td class="num"><span th:class="${r.returned > 0} ? 'qty-ret'" th:text="${r.returned}"></span></td>
+                                <td class="num muted" th:text="${r.adjusted == 0} ? '—' : ((${r.adjusted > 0} ? '+' : '') + ${r.adjusted})"></td>
+                                <td class="num"><strong th:text="(${r.net > 0} ? '+' : '') + ${r.net}"></strong></td>
+                                <td class="num" th:text="${#numbers.formatDecimal(r.shippedSum, 1, 'WHITESPACE', 0, 'POINT')} + ' сом'"></td>
+                                <td class="num" th:text="${r.product.quantity} + ' шт.'"></td>
+                            </tr>
+                            </tbody>
+                            <tfoot>
+                            <tr>
+                                <td>Итого</td>
+                                <td class="num" th:text="${report.receivedQty}"></td>
+                                <td class="num" th:text="${report.shippedQty}"></td>
+                                <td class="num" th:text="${report.returnedQty}"></td>
+                                <td class="num" th:text="${report.adjustedQty == 0} ? '—' : ${report.adjustedQty}"></td>
+                                <td class="num" th:text="(${report.netChange > 0} ? '+' : '') + ${report.netChange}"></td>
+                                <td class="num" th:text="${#numbers.formatDecimal(report.shippedSum, 1, 'WHITESPACE', 0, 'POINT')} + ' сом'"></td>
+                                <td></td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </main>
+</div>
+</body>
+</html>
