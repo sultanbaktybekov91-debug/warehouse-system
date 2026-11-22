@@ -31,8 +31,9 @@
                 <div class="stack">
                     <div class="card product-hero">
                         <div class="product-photo">
-                            <img th:if="${product.imagePath != null}" th:src="@{'/uploads/' + ${product.imagePath}}" th:alt="${product.name}">
-                            <span th:if="${product.imagePath == null}" th:text="${product.name.substring(0, 1).toUpperCase()}">Т</span>
+                            <img th:if="${product.imagePath != null}" th:src="@{'/uploads/' + ${product.imagePath}}" th:alt="${product.name}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                            <span th:style="${product.imagePath != null} ? 'display:none'" th:text="${product.name.substring(0, 1).toUpperCase()}">Т</span>
                         </div>
                         <div class="product-info">
                             <h2 th:text="${product.name}">Товар</h2>
